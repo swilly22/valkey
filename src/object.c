@@ -1315,7 +1315,7 @@ char *strEncoding(int encoding) {
     case OBJ_ENCODING_RAW: return "raw";
     case OBJ_ENCODING_INT: return "int";
     case OBJ_ENCODING_HASHTABLE: return "hashtable";
-    case OBJ_ENCODING_QUICKLIST: return "quicklist";
+    case OBJ_ENCODING_QUICKLIST: return "quicklst";
     case OBJ_ENCODING_LISTPACK: return "listpack";
     case OBJ_ENCODING_INTSET: return "intset";
     case OBJ_ENCODING_BTREE: return "btree";
