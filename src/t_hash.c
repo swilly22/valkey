@@ -1642,7 +1642,7 @@ void hstrlenCommand(client *c) {
     robj *o;
 
     if ((o = lookupKeyReadOrReply(c, c->argv[1], shared.czero)) == NULL || checkType(c, o, OBJ_HASH)) return;
-    addReplyLongLong(c, hashTypeGetValueLength(o, objectGetVal(c->argv[2])));
+    addReplyLongLong(c, hashTypeGetValueLength(o, objectGetVal(c->argv[2])) + 1);
 }
 
 static void addHashIteratorCursorToReply(writePreparedClient *wpc, hashTypeIterator *hi, int what) {
