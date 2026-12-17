@@ -1,0 +1,13 @@
+# Auryn test-impact analysis: how to list Valkey's Tcl test files and record one file's coverage.
+# The coverage build (clang -fprofile-instr-generate) must be in src/ before `auryn coverage collect`.
+[[runner]]
+name = "tcl"
+kind = "command"
+list = "ls tests/unit/*.tcl tests/unit/type/*.tcl tests/unit/cluster/*.tcl tests/integration/*.tcl"
+run = "utils/auryn-tia/run_one.sh {id} {coverage_out}"
+format = "lcov"
+jobs = 8
+timeout = 2400
+env = { RUNTEST_ARGS = "--tags -slow" }
+# random commands: what they reach changes from run to run, so every pull request runs them
+always = ["tests/unit/fuzzer.tcl", "tests/integration/corrupt-dump-fuzzer.tcl"]

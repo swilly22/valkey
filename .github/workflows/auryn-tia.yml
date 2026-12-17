@@ -1,0 +1,88 @@
+# Auryn test-impact analysis on this fork (an experiment; the upstream workflows are removed here).
+#   push to auryn-tia -> build with coverage, record which Tcl test file runs which C/Tcl code
+#   pull request      -> select the test files the change can affect and run only those
+#   label tia-verify  -> also run the whole suite, to check the selection missed no failing test
+name: Auryn TIA
+on:
+  push:
+    branches: [auryn-tia]
+  pull_request:
+    branches: [auryn-tia]
+    types: [opened, synchronize, reopened, labeled, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # to replace the graph's cache entry
+
+concurrency:
+  group: auryn-tia-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AURYN_REF: dev/valkey-tia   # Auryn built from source: Tcl support isn't on PyPI yet
+
+jobs:
+  tia:
+    name: ${{ github.event_name == 'pull_request' && 'selected-tests' || 'record-coverage' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build and test tools
+        if: github.event.action != 'closed'
+        run: sudo apt-get update -q && sudo apt-get install -y -q clang llvm tcl8.6 tclx pkg-config
+      - uses: astral-sh/setup-uv@v6
+        if: github.event.action != 'closed'
+      - name: Build Auryn from source
+        if: github.event.action != 'closed'
+        run: |
+          git clone -q --depth 1 --branch "$AURYN_REF" https://github.com/FalkorDB/Auryn.git "$RUNNER_TEMP/auryn"
+          cd "$RUNNER_TEMP/auryn"
+          uv build -q --package auryn-core --package auryn-c --package auryn-tcl -o "$RUNNER_TEMP/wheels"
+          ls "$RUNNER_TEMP/wheels"
+      - name: Build Valkey with coverage
+        if: github.event_name != 'pull_request'
+        run: |
+          make -j"$(nproc)" CC=clang \
+            SERVER_CFLAGS='-fprofile-instr-generate -fcoverage-mapping -DCOVERAGE_TEST' \
+            SERVER_LDFLAGS='-fprofile-instr-generate'
+      - name: Test impact
+        id: tia
+        uses: FalkorDB/auryn-test-impact@v1.3.0
+        with:
+          auryn-wheels: ${{ runner.temp }}/wheels
+          default-branch: auryn-tia
+          github-token: ${{ github.token }}
+      - name: Build Valkey
+        if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        run: make -j"$(nproc)"
+      - name: Run the selected tests
+        if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        env:
+          ALL: ${{ steps.tia.outputs.run-all }}
+          TESTS_FILE: ${{ steps.tia.outputs.tests-file }}
+        run: |
+          if [ "$ALL" = true ]; then ./runtest --verbose --tags -slow --dump-logs; exit; fi
+          args=$(sed -n 's|^tests/\(.*\)\.tcl$|--single \1|p' "$TESTS_FILE" | tr '\n' ' ')
+          echo "selected: $(wc -l < "$TESTS_FILE") of $(ls tests/unit/*.tcl tests/unit/type/*.tcl tests/unit/cluster/*.tcl tests/integration/*.tcl | wc -l) test files"
+          [ -n "$args" ] || { echo "no test file to run"; exit 0; }
+          # shellcheck disable=SC2086
+          ./runtest --verbose --tags -slow --dump-logs $args
+
+  verify:
+    # ground truth for the experiment: the whole suite, on PRs labeled tia-verify
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'tia-verify') && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q tcl8.6 tclx pkg-config
+      - run: make -j"$(nproc)"
+      - name: Whole suite
+        run: ./runtest --verbose --tags -slow --dump-logs 2>&1 | tee runtest.log
+        continue-on-error: true
+      - name: Failing test files
+        run: grep -E '^\[(err|exception)\]' runtest.log | grep -oE 'tests/[a-z/_-]+\.tcl' | sort -u | tee failing.txt || true
