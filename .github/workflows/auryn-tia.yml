@@ -41,7 +41,7 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$AURYN_REF" https://github.com/FalkorDB/Auryn.git "$RUNNER_TEMP/auryn"
           cd "$RUNNER_TEMP/auryn"
-          uv build -q --package auryn-core --package auryn-c --package auryn-tcl -o "$RUNNER_TEMP/wheels"
+          for pkg in auryn-core auryn-c auryn-tcl; do uv build -q --wheel --package "$pkg" -o "$RUNNER_TEMP/wheels"; done
           ls "$RUNNER_TEMP/wheels"
       - name: Build Valkey with coverage
         if: github.event_name != 'pull_request'
