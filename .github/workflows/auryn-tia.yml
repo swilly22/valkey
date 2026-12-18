@@ -33,7 +33,7 @@ jobs:
           fetch-depth: 0
       - name: Install build and test tools
         if: github.event.action != 'closed'
-        run: sudo apt-get update -q && sudo apt-get install -y -q clang llvm tcl8.6 tclx pkg-config
+        run: sudo apt-get update -q && sudo apt-get install -y -q clang llvm tcl8.6 tclx pkg-config libgtest-dev libgmock-dev
       - uses: astral-sh/setup-uv@v6
         if: github.event.action != 'closed'
       - name: Build Auryn from source
@@ -46,9 +46,9 @@ jobs:
       - name: Build Valkey with coverage
         if: github.event_name != 'pull_request'
         run: |
-          make -j"$(nproc)" CC=clang \
+          make -j"$(nproc)" all-with-unit-tests CC=clang CXX=clang++ \
             SERVER_CFLAGS='-fprofile-instr-generate -fcoverage-mapping -DCOVERAGE_TEST' \
-            SERVER_LDFLAGS='-fprofile-instr-generate'
+            SERVER_LDFLAGS='-fprofile-instr-generate' LDFLAGS='-fprofile-instr-generate'
       - name: Test impact
         id: tia
         uses: FalkorDB/auryn-test-impact@v1.3.0
@@ -72,19 +72,13 @@ jobs:
           retention-days: 7
       - name: Build Valkey
         if: github.event_name == 'pull_request' && github.event.action != 'closed'
-        run: make -j"$(nproc)"
+        run: make -j"$(nproc)" all-with-unit-tests
       - name: Run the selected tests
         if: github.event_name == 'pull_request' && github.event.action != 'closed'
         env:
           ALL: ${{ steps.tia.outputs.run-all }}
           TESTS_FILE: ${{ steps.tia.outputs.tests-file }}
-        run: |
-          if [ "$ALL" = true ]; then ./runtest --verbose --tags -slow --dump-logs; exit; fi
-          args=$(sed -n 's|^tests/\(.*\)\.tcl$|--single \1|p' "$TESTS_FILE" | tr '\n' ' ')
-          echo "selected: $(wc -l < "$TESTS_FILE") of $(ls tests/unit/*.tcl tests/unit/type/*.tcl tests/unit/cluster/*.tcl tests/integration/*.tcl | wc -l) test files"
-          [ -n "$args" ] || { echo "no test file to run"; exit 0; }
-          # shellcheck disable=SC2086
-          ./runtest --verbose --tags -slow --dump-logs $args
+        run: utils/auryn-tia/run_selected.sh "$TESTS_FILE" "$ALL"
 
   verify:
     # ground truth for the experiment: the whole suite, on PRs labeled tia-verify
@@ -93,8 +87,8 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y -q tcl8.6 tclx pkg-config
-      - run: make -j"$(nproc)"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q tcl8.6 tclx pkg-config libgtest-dev libgmock-dev
+      - run: make -j"$(nproc)" all-with-unit-tests
       - name: Every test file, each on its own (an exception in one doesn't stop the rest)
         env:
           RUNTEST_ARGS: --tags -slow
@@ -102,5 +96,8 @@ jobs:
           ls tests/unit/*.tcl tests/unit/type/*.tcl tests/unit/cluster/*.tcl tests/integration/*.tcl \
             | xargs -P 8 -I{} sh -c 'utils/auryn-tia/run_one.sh {} /dev/null 2>/dev/null || echo "FAILED {}"' \
             | tee results.txt
+          ls src/unit/test_*.cpp src/unit/example_tests.cpp \
+            | xargs -P 8 -I{} sh -c 'utils/auryn-tia/run_gtest.sh {} /dev/null 2>/dev/null || echo "FAILED {}"' \
+            | tee -a results.txt
       - name: Failing test files
         run: grep '^FAILED ' results.txt | cut -d' ' -f2 | sort -u | tee failing.txt || true

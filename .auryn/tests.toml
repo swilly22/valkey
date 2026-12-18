@@ -11,3 +11,14 @@ timeout = 2400
 env = { RUNTEST_ARGS = "--tags -slow" }
 # random commands: what they reach changes from run to run, so every pull request runs them
 always = ["tests/unit/fuzzer.tcl", "tests/integration/corrupt-dump-fuzzer.tcl"]
+
+# Valkey's C++ unit tests (`make test-unit`): one test per src/unit file, its TEST* suites run
+# through the gtest binary (built by `make all-with-unit-tests`)
+[[runner]]
+name = "gtest"
+kind = "command"
+list = "ls src/unit/test_*.cpp src/unit/example_tests.cpp"
+run = "utils/auryn-tia/run_gtest.sh {id} {coverage_out}"
+format = "lcov"
+jobs = 8
+timeout = 900
