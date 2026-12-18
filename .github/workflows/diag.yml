@@ -1,0 +1,10 @@
+name: diag aof-race on the encoding bug
+on: push
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q tcl8.6 tclx
+      - run: make -j"$(nproc)"
+      - run: for i in 1 2 3; do ./runtest --single integration/aof-race --clients 1 2>&1 | grep -E "\[ok\]|\[err\]|exception|All tests passed|Expected"; done
