@@ -21,7 +21,7 @@ concurrency:
 
 permissions:
   contents: read
-  actions: write   # to replace the recorded graph's cache entry instead of piling them up
+  actions: write # to replace the recorded graph's cache entry instead of piling them up
 
 jobs:
   record:
