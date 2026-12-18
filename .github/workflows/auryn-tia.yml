@@ -102,3 +102,10 @@ jobs:
             | tee -a results.txt
       - name: Failing test files
         run: grep '^FAILED ' results.txt | cut -d' ' -f2 | sort -u | tee failing.txt || true
+      - name: Keep the failing runs' logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-failures
+          path: ${{ runner.temp }}/auryn-tia/failed
+          if-no-files-found: ignore
