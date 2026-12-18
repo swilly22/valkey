@@ -68,7 +68,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: graph
-          path: ${{ steps.tia.outputs.graph }}
+          path: ${{ runner.temp }}/auryn-graph
           retention-days: 7
       - name: Build Valkey
         if: github.event_name == 'pull_request' && github.event.action != 'closed'
