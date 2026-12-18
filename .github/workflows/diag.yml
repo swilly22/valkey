@@ -1,20 +1,13 @@
-name: diag cluster crash
+name: diag gcov pipeline
 on: push
 jobs:
   run:
-    strategy:
-      fail-fast: false
-      matrix:
-        build:
-          - {name: gcc, flags: ""}
-          - {name: clang, flags: "CC=clang"}
-          - {name: clang-cov, flags: "CC=clang SERVER_CFLAGS='-fprofile-instr-generate -fcoverage-mapping -DCOVERAGE_TEST' SERVER_LDFLAGS=-fprofile-instr-generate"}
-          - {name: clang-cov-nodef, flags: "CC=clang SERVER_CFLAGS='-fprofile-instr-generate -fcoverage-mapping' SERVER_LDFLAGS=-fprofile-instr-generate"}
-    name: ${{ matrix.build.name }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y -q clang tcl8.6 tclx
-      - run: eval make -j"$(nproc)" ${{ matrix.build.flags }}
-      - run: LLVM_PROFILE_FILE=/tmp/p/%p.profraw ./runtest --tags -slow --single unit/cluster/cluster-migrateslots --single unit/cluster/many-slot-migration --clients 1 2>&1 | tail -30
-        shell: bash -o pipefail {0}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q lcov tcl8.6 tclx pkg-config libgtest-dev libgmock-dev
+      - run: make -j"$(nproc)" all-with-unit-tests SERVER_CFLAGS='--coverage -DCOVERAGE_TEST' SERVER_LDFLAGS='--coverage' LDFLAGS='--coverage'
+      - run: |
+          time RUNTEST_ARGS="--tags -slow" utils/auryn-tia/run_one.sh tests/unit/type/incr.tcl /tmp/incr.info; echo rc=$?
+          time utils/auryn-tia/run_gtest.sh src/unit/test_listpack.cpp /tmp/lp.info; echo rc=$?
+          for f in /tmp/incr.info /tmp/lp.info; do echo "== $f $(wc -c < $f) bytes, $(grep -c '^SF:' $f) files"; grep '^SF:' $f | head -3; grep -A3 'SF:.*t_string.c' $f | head -4; done
