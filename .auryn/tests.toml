@@ -1,5 +1,5 @@
 # Auryn test-impact analysis: how to list Valkey's Tcl test files and record one file's coverage.
-# The coverage build (clang -fprofile-instr-generate) must be in src/ before `auryn coverage collect`.
+# The coverage build (gcc --coverage) must be in src/ before `auryn coverage collect`.
 [[runner]]
 name = "tcl"
 kind = "command"

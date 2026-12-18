@@ -33,7 +33,7 @@ jobs:
           fetch-depth: 0
       - name: Install build and test tools
         if: github.event.action != 'closed'
-        run: sudo apt-get update -q && sudo apt-get install -y -q clang llvm tcl8.6 tclx pkg-config libgtest-dev libgmock-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q lcov tcl8.6 tclx pkg-config libgtest-dev libgmock-dev
       - uses: astral-sh/setup-uv@v6
         if: github.event.action != 'closed'
       - name: Build Auryn from source
@@ -46,9 +46,9 @@ jobs:
       - name: Build Valkey with coverage
         if: github.event_name != 'pull_request'
         run: |
-          make -j"$(nproc)" all-with-unit-tests CC=clang CXX=clang++ \
-            SERVER_CFLAGS='-fprofile-instr-generate -fcoverage-mapping -DCOVERAGE_TEST' \
-            SERVER_LDFLAGS='-fprofile-instr-generate' LDFLAGS='-fprofile-instr-generate'
+          # gcc and gcov, as Valkey's `make lcov` (a clang build crashes in the slot-migration tests)
+          make -j"$(nproc)" all-with-unit-tests \
+            SERVER_CFLAGS='--coverage -DCOVERAGE_TEST' SERVER_LDFLAGS='--coverage' LDFLAGS='--coverage'
       - name: Test impact
         id: tia
         uses: FalkorDB/auryn-test-impact@v1.3.0
