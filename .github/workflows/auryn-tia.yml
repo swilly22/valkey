@@ -41,7 +41,7 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$AURYN_REF" https://github.com/FalkorDB/Auryn.git "$RUNNER_TEMP/auryn"
           cd "$RUNNER_TEMP/auryn"
-          for pkg in auryn-core auryn-c auryn-tcl; do uv build -q --wheel --package "$pkg" -o "$RUNNER_TEMP/wheels"; done
+          for pkg in auryn-core auryn-c auryn-cpp auryn-tcl; do uv build -q --wheel --package "$pkg" -o "$RUNNER_TEMP/wheels"; done
           ls "$RUNNER_TEMP/wheels"
       - name: Build Valkey with coverage
         if: github.event_name != 'pull_request'
@@ -55,7 +55,7 @@ jobs:
         with:
           auryn-wheels: ${{ runner.temp }}/wheels
           default-branch: auryn-tia
-          graph: valkey-gcov   # a fresh graph: the coverage now comes from the gcc build
+          graph: valkey-gcov2  # a fresh graph: gcc coverage, C++ unit tests as nodes (auryn-cpp)
           github-token: ${{ github.token }}
       - name: Keep the logs of tests that failed while recording
         if: always() && github.event_name != 'pull_request'
