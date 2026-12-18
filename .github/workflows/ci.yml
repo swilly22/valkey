@@ -33,8 +33,36 @@ jobs:
           git diff --exit-code -- src/commands.def
           git ls-files --error-unmatch src/commands.def > /dev/null
 
-  test-ubuntu-latest:
+  # Test-impact analysis (off unless the repository variable TEST_IMPACT is "on"): picks the tests
+  # a pull request's change can affect, from the coverage .github/workflows/test-impact.yml records.
+  # The jobs that run the Tcl suite and the unit tests run only those; when the change can't be
+  # bounded (a build file, say), or this job is off or fails, they run everything as before.
+  test-impact:
+    if: github.event_name == 'pull_request' && vars.TEST_IMPACT == 'on'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    outputs:
+      run-all: ${{ steps.select.outputs.run-all }}
+      tests: ${{ steps.select.outputs.tests }}
+    steps:
+      - name: Checkout Valkey
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Select tests
+        id: select
+        uses: FalkorDB/auryn-test-impact@AURYN_ACTION_PIN
+        with:
+          auryn-version: AURYN_VERSION
+          default-branch: unstable
+          graph: valkey
+
+  test-ubuntu-latest:
+    needs: test-impact
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      TIA_RUN_ALL: ${{ needs.test-impact.result == 'success' && needs.test-impact.outputs.run-all || 'true' }}
+      TIA_TESTS: ${{ needs.test-impact.outputs.tests }}
     steps:
       - name: Install libbacktrace
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -54,12 +82,11 @@ jobs:
       - name: test
         run: |
           sudo apt-get install tcl8.6 tclx
-          ./runtest --verbose --tags -slow --dump-logs
+          utils/test-impact/run_selected.sh tcl --verbose --tags -slow --dump-logs
       - name: module api test
         run: CFLAGS='-Werror' ./runtest-moduleapi --verbose --dump-logs
       - name: unit tests
-        run: |
-          make test-unit
+        run: utils/test-impact/run_selected.sh unit
 
   test-ubuntu-latest-compatibility:
     runs-on: ubuntu-latest
@@ -126,7 +153,12 @@ jobs:
         run: make -C build-release test-unit
 
   test-sanitizer-address:
+    needs: test-impact
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    env:
+      TIA_RUN_ALL: ${{ needs.test-impact.result == 'success' && needs.test-impact.outputs.run-all || 'true' }}
+      TIA_TESTS: ${{ needs.test-impact.outputs.tests }}
     steps:
       - name: Install libbacktrace
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -145,12 +177,11 @@ jobs:
       - name: testprep
         run: sudo apt-get install tcl8.6 tclx -y
       - name: test
-        run: ./runtest --verbose --tags -slow --dump-logs
+        run: utils/test-impact/run_selected.sh tcl --verbose --tags -slow --dump-logs
       - name: module api test
         run: CFLAGS='-Werror' ./runtest-moduleapi --verbose --dump-logs
       - name: unit tests
-        run: |
-          make test-unit
+        run: utils/test-impact/run_selected.sh unit
 
   test-rdma:
     runs-on: ubuntu-latest
