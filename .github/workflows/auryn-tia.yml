@@ -95,8 +95,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -y -q tcl8.6 tclx pkg-config
       - run: make -j"$(nproc)"
-      - name: Whole suite
-        run: ./runtest --verbose --tags -slow --dump-logs 2>&1 | tee runtest.log
-        continue-on-error: true
+      - name: Every test file, each on its own (an exception in one doesn't stop the rest)
+        env:
+          RUNTEST_ARGS: --tags -slow
+        run: |
+          ls tests/unit/*.tcl tests/unit/type/*.tcl tests/unit/cluster/*.tcl tests/integration/*.tcl \
+            | xargs -P 8 -I{} sh -c 'utils/auryn-tia/run_one.sh {} /dev/null 2>/dev/null || echo "FAILED {}"' \
+            | tee results.txt
       - name: Failing test files
-        run: grep -E '^\[(err|exception)\]' runtest.log | grep -oE 'tests/[a-z/_-]+\.tcl' | sort -u | tee failing.txt || true
+        run: grep '^FAILED ' results.txt | cut -d' ' -f2 | sort -u | tee failing.txt || true
