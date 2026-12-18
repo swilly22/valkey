@@ -5,11 +5,12 @@
 # TIA_RUN_ALL=false and TIA_TESTS (the selected test ids, space separated: tests/unit/foo.tcl,
 # src/unit/test_foo.cpp) narrow the run; anything else -- not a pull request, the analysis switched
 # off or failed, a change it can't bound -- runs the whole suite, exactly as before.
+# TIA_RUNTEST: the runtest to use (./runtest by default).
 set -u
 kind=$1; shift
 if [ "${TIA_RUN_ALL:-true}" != false ]; then
   case $kind in
-    tcl) exec ./runtest "$@" ;;
+    tcl) exec "${TIA_RUNTEST:-./runtest}" "$@" ;;
     unit) exec make test-unit ;;
   esac
 fi
@@ -20,7 +21,7 @@ case $kind in
     echo "test impact: ${#files[@]} of $(ls tests/unit/*.tcl tests/unit/type/*.tcl tests/unit/cluster/*.tcl tests/integration/*.tcl | wc -l) test files selected"
     [ ${#files[@]} -eq 0 ] && exit 0
     single=(); for f in "${files[@]}"; do f=${f#tests/}; single+=(--single "${f%.tcl}"); done
-    exec ./runtest "$@" "${single[@]}"
+    exec "${TIA_RUNTEST:-./runtest}" "$@" "${single[@]}"
     ;;
   unit)
     files=(); for id in ${ids[@]+"${ids[@]}"}; do case $id in src/unit/*) files+=("$id") ;; esac; done
