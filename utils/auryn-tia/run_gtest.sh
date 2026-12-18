@@ -16,6 +16,7 @@ work=${AURYN_TIA_WORK:-${RUNNER_TEMP:-/tmp}/auryn-tia}
 prof=$(mktemp -d "$work/gtest.XXXXXX" 2>/dev/null || { mkdir -p "$work"; mktemp -d "$work/gtest.XXXXXX"; })
 cd "$root/src/unit"
 # each test in a process of its own, as `make test-unit` runs them (some suites keep process state)
+mkdir -p "$prof/gp"
 GCOV_PREFIX="$prof/gcov" python3 "$root/deps/gtest-parallel/gtest_parallel.py" "$bin" --workers 2 \
   --timeout_per_test 300 --output_dir "$prof/gp" --gtest_filter="${filter%:}" > "$prof/gtest.log" 2>&1
 rc=$?
