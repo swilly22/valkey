@@ -8,7 +8,8 @@ run = "utils/auryn-tia/run_one.sh {id} {coverage_out}"
 format = "lcov"
 jobs = 8
 timeout = 2400
-env = { RUNTEST_ARGS = "--tags -slow" }
+# --no-latency: latency limits are for the real build, not the slower coverage one (PR runs keep them)
+env = { RUNTEST_ARGS = "--tags -slow --no-latency" }
 # random commands: what they reach changes from run to run, so every pull request runs them
 always = ["tests/unit/fuzzer.tcl", "tests/integration/corrupt-dump-fuzzer.tcl"]
 
