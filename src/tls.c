@@ -161,6 +161,7 @@ static void initCryptoLocks(void) {
 #endif /* USE_CRYPTO_LOCKS */
 
 static void tlsInit(void) {
+    /* test-impact validation: TLS-only change */
 /* Enable configuring OpenSSL using the standard openssl.cnf
  * OPENSSL_config()/OPENSSL_init_crypto() should be the first
  * call to the OpenSSL* library.
