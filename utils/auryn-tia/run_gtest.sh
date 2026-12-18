@@ -15,7 +15,9 @@ filter=$(for s in $suites; do printf '%s.*:*/%s.*:' "$s" "$s"; done)
 work=${AURYN_TIA_WORK:-${RUNNER_TEMP:-/tmp}/auryn-tia}
 prof=$(mktemp -d "$work/gtest.XXXXXX" 2>/dev/null || { mkdir -p "$work"; mktemp -d "$work/gtest.XXXXXX"; })
 cd "$root/src/unit"
-GCOV_PREFIX="$prof/gcov" "$bin" --gtest_filter="${filter%:}" > "$prof/gtest.log" 2>&1
+# each test in a process of its own, as `make test-unit` runs them (some suites keep process state)
+GCOV_PREFIX="$prof/gcov" python3 "$root/deps/gtest-parallel/gtest_parallel.py" "$bin" --workers 2 \
+  --timeout_per_test 300 --output_dir "$prof/gp" --gtest_filter="${filter%:}" > "$prof/gtest.log" 2>&1
 rc=$?
 tail -5 "$prof/gtest.log" >&2
 if [ $rc -ne 0 ]; then

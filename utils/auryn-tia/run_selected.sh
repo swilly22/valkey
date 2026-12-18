@@ -17,7 +17,11 @@ rc=0
 if [ -n "$units" ]; then
   filter=$(for f in $units; do grep -hoE '^\s*(TYPED_)?TEST(_F|_P)?\(\s*[A-Za-z0-9_]+' "$f" | sed -E 's/.*\(\s*//'; done \
            | sort -u | while read -r s; do printf '%s.*:*/%s.*:' "$s" "$s"; done)
-  if [ -n "$filter" ]; then (cd src/unit && ./valkey-unit-gtests --gtest_filter="${filter%:}") || rc=1; fi
+  # each test in a process of its own, as `make test-unit` runs them
+  if [ -n "$filter" ]; then
+    (cd src/unit && python3 ../../deps/gtest-parallel/gtest_parallel.py ./valkey-unit-gtests \
+       --timeout_per_test 300 --gtest_filter="${filter%:}") || rc=1
+  fi
 fi
 if [ -n "$tcl" ]; then
   # shellcheck disable=SC2086
