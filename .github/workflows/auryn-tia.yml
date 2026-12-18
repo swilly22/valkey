@@ -63,6 +63,13 @@ jobs:
           name: recording-failures
           path: ${{ runner.temp }}/auryn-tia/failed
           if-no-files-found: ignore
+      - name: Keep the recorded graph (to inspect selections offline)
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: graph
+          path: ${{ steps.tia.outputs.graph }}
+          retention-days: 7
       - name: Build Valkey
         if: github.event_name == 'pull_request' && github.event.action != 'closed'
         run: make -j"$(nproc)"
