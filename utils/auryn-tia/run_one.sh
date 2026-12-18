@@ -34,6 +34,9 @@ LLVM_PROFILE_FILE="$prof/%p-%m.profraw" ./runtest --single "$unit" --clients 1 $
   --baseport $((21000 + slot * 400)) --portcount 400 --timeout 1200 > "$prof/runtest.log" 2>&1
 rc=$?
 tail -5 "$prof/runtest.log" >&2
+if [ $rc -ne 0 ]; then  # keep a failing test's log (the workflow uploads them)
+  mkdir -p "$work/failed"; cp "$prof/runtest.log" "$work/failed/$(echo "$unit" | tr / _).log"
+fi
 
 pd=${LLVM_PROFDATA:-llvm-profdata}; cov=${LLVM_COV:-llvm-cov}
 if ! ls "$prof"/*.profraw > /dev/null 2>&1; then

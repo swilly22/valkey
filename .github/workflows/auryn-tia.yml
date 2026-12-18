@@ -56,6 +56,13 @@ jobs:
           auryn-wheels: ${{ runner.temp }}/wheels
           default-branch: auryn-tia
           github-token: ${{ github.token }}
+      - name: Keep the logs of tests that failed while recording
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: recording-failures
+          path: ${{ runner.temp }}/auryn-tia/failed
+          if-no-files-found: ignore
       - name: Build Valkey
         if: github.event_name == 'pull_request' && github.event.action != 'closed'
         run: make -j"$(nproc)"
