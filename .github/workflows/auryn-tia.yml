@@ -55,6 +55,7 @@ jobs:
         with:
           auryn-wheels: ${{ runner.temp }}/wheels
           default-branch: auryn-tia
+          graph: valkey-gcov   # a fresh graph: the coverage now comes from the gcc build
           github-token: ${{ github.token }}
       - name: Keep the logs of tests that failed while recording
         if: always() && github.event_name != 'pull_request'
