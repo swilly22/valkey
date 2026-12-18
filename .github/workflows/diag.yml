@@ -8,6 +8,11 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q lcov tcl8.6 tclx pkg-config libgtest-dev libgmock-dev
       - run: make -j"$(nproc)" all-with-unit-tests SERVER_CFLAGS='--coverage -DCOVERAGE_TEST' SERVER_LDFLAGS='--coverage' LDFLAGS='--coverage'
       - run: |
-          time RUNTEST_ARGS="--tags -slow" utils/auryn-tia/run_one.sh tests/unit/type/incr.tcl /tmp/incr.info; echo rc=$?
-          time utils/auryn-tia/run_gtest.sh src/unit/test_listpack.cpp /tmp/lp.info; echo rc=$?
-          for f in /tmp/incr.info /tmp/lp.info; do echo "== $f $(wc -c < $f) bytes, $(grep -c '^SF:' $f) files"; grep '^SF:' $f | head -3; grep -A3 'SF:.*t_string.c' $f | head -4; done
+          for v in old new; do
+            mkdir -p /tmp/x-$v
+            [ $v = old ] && git show HEAD~1:utils/auryn-tia/lcov_from.sh > /tmp/old_lcov_from.sh 2>/dev/null; true
+          done
+          export TMPDIR=/tmp/x-new
+          RUNTEST_ARGS="--tags -slow" utils/auryn-tia/run_one.sh tests/unit/type/incr.tcl /tmp/x-new/1.info; echo rc=$?
+          utils/auryn-tia/run_gtest.sh src/unit/test_listpack.cpp /tmp/x-new/2.info; echo rc=$?
+          ls -la /tmp/x-new; grep -c '^SF:' /tmp/x-new/*.info
