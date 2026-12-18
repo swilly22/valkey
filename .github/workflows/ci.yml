@@ -50,9 +50,9 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Select tests
         id: select
-        uses: FalkorDB/auryn-test-impact@AURYN_ACTION_PIN
+        uses: FalkorDB/auryn-test-impact@f37de1e325aa020bf62a29d6b177d46fab40f217 # v1.3.1
         with:
-          auryn-version: AURYN_VERSION
+          auryn-version: 1.7.0
           default-branch: unstable
           graph: valkey
 
