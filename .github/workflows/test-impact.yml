@@ -39,7 +39,7 @@ jobs:
           make -j"$(nproc)" all-with-unit-tests \
             SERVER_CFLAGS='--coverage -DCOVERAGE_TEST' SERVER_LDFLAGS='--coverage' LDFLAGS='--coverage'
       - name: Record coverage
-        uses: FalkorDB/auryn-test-impact@53df24cba6dfa5f52bdb202ac6207d00bc06c203 # v1.4.0
+        uses: FalkorDB/auryn-test-impact@c2f0c1590e08ea9cfb916c01d1492161c4c05f8c # v1.4.1
         with:
           auryn-version: 1.8.0
           default-branch: unstable
