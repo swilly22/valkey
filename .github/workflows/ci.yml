@@ -90,12 +90,19 @@ jobs:
       - run: cd libbacktrace && ./configure && make && sudo make install
       - name: Checkout Valkey
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ github.job }}-${{ github.sha }}
+          restore-keys: ccache-${{ github.job }}-
       - name: make
         # Fail build if there are warnings
         # build with TLS just for compilation coverage
         run: |
-          sudo apt-get install pkg-config libzstd-dev libgtest-dev libgmock-dev
-          make -j4 all-with-unit-tests SERVER_CFLAGS='-Werror' BUILD_TLS=yes BUILD_ZSTD=yes USE_LIBBACKTRACE=yes
+          sudo apt-get install pkg-config libzstd-dev libgtest-dev libgmock-dev ccache
+          make -j4 all-with-unit-tests SERVER_CFLAGS='-Werror' BUILD_TLS=yes BUILD_ZSTD=yes USE_LIBBACKTRACE=yes CC="ccache gcc" CXX="ccache g++"
+          ccache -s
       - name: test
         run: |
           sudo apt-get install tcl8.6 tclx
@@ -160,13 +167,20 @@ jobs:
       TIA_RUNTEST: ./build-release/runtest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ github.job }}-${{ github.sha }}
+          restore-keys: ccache-${{ github.job }}-
       - name: cmake and make
         run: |
-          sudo apt-get install -y cmake pkg-config libzstd-dev libssl-dev
+          sudo apt-get install -y cmake pkg-config libzstd-dev libssl-dev ccache
           mkdir -p build-release
           cd build-release
-          cmake -DCMAKE_BUILD_TYPE=Release .. -DBUILD_TLS=yes -DBUILD_ZSTD=yes -DBUILD_UNIT_GTESTS=yes
+          cmake -DCMAKE_BUILD_TYPE=Release .. -DBUILD_TLS=yes -DBUILD_ZSTD=yes -DBUILD_UNIT_GTESTS=yes -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           make -j$(nproc)
+          ccache -s
       - name: test
         run: |
           sudo apt-get install -y tcl8.6 tclx tcl-tls
@@ -192,11 +206,18 @@ jobs:
       - run: cd libbacktrace && ./configure && make && sudo make install
       - name: Checkout Valkey
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ github.job }}-${{ github.sha }}
+          restore-keys: ccache-${{ github.job }}-
       - name: make
         # build with TLS module just for compilation coverage
         run: |
-          sudo apt-get install pkg-config libzstd-dev libgtest-dev libgmock-dev
-          make -j4 all-with-unit-tests SANITIZER=address SERVER_CFLAGS='-Werror' BUILD_TLS=module BUILD_ZSTD=yes USE_LIBBACKTRACE=yes
+          sudo apt-get install pkg-config libzstd-dev libgtest-dev libgmock-dev ccache
+          make -j4 all-with-unit-tests SANITIZER=address SERVER_CFLAGS='-Werror' BUILD_TLS=module BUILD_ZSTD=yes USE_LIBBACKTRACE=yes CC="ccache gcc" CXX="ccache g++"
+          ccache -s
       - name: testprep
         run: sudo apt-get install tcl8.6 tclx -y
       - name: test
