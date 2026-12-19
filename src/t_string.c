@@ -1,3 +1,4 @@
+/* ccache validation: pull request */
 /*
  * Copyright (c) 2009-2012, Redis Ltd.
  * All rights reserved.
