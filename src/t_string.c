@@ -530,6 +530,7 @@ void setrangeCommand(client *c) {
 }
 
 void getrangeCommand(client *c) {
+    if (c == NULL) return;
     robj *o;
     long long start, end;
     char *str, llbuf[32];
