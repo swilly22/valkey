@@ -1,3 +1,4 @@
+/* ccache experiment: warm run */
 /* These macros are used where the server name is printed in logs and replies.
  * Note the difference in the first letter "V" vs "v". SERVER_TITLE is used in
  * readable text like log messages and SERVER_NAME is used in INFO fields and
