@@ -263,6 +263,7 @@ char *lm_strtrim(char *s, const char *cset) {
  *
  * The function takes ownership on the given err_buffer. */
 static void luaPushErrorBuff(lua_State *lua, const char *err_buffer) {
+    if (lua == NULL) return;
     char *msg;
 
     /* If debugging is active and in step mode, log errors resulting from
