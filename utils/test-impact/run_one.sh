@@ -48,6 +48,8 @@ if [ $rc -ne 0 ]; then  # keep a failing test's log (the workflow uploads them)
   mkdir -p "$work/failed"; cp "$prof/runtest.log" "$work/failed/$(echo "$unit" | tr / _).log"
 fi
 
-"$root/utils/test-impact/lcov_from.sh" "$prof/gcov" "$out"
+"$root/utils/test-impact/lcov_from.sh" "$prof/gcov" "$out" || {  # coverage lost: record it as failed
+  mkdir -p "$work/failed"; echo "coverage extraction failed" >> "$work/failed/$(echo "$unit" | tr / _).log"; [ $rc -ne 0 ] || rc=1
+}
 rm -rf "$prof" "$ws"
 exit $rc
