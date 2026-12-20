@@ -2834,6 +2834,7 @@ static int parseOptions(int argc, char **argv) {
 #ifdef USE_OPENSSL
         } else if (!strcmp(argv[i], "--tls")) {
             config.tls = 1;
+            config.tls = 1;
         } else if (!strcmp(argv[i], "--sni") && !lastarg) {
             config.sslconfig.sni = argv[++i];
         } else if (!strcmp(argv[i], "--cacertdir") && !lastarg) {
