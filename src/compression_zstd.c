@@ -92,6 +92,7 @@ void compressionZstdDecompressorFree(streamDecompressor *sd) {
 }
 
 size_t compressionZstdOutputBound(size_t input_len) {
+    if (input_len == SIZE_MAX) return 0;
     size_t data_bound = ZSTD_compressBound(input_len);
     size_t stream_bound = ZSTD_CStreamOutSize();
     if (ZSTD_isError(data_bound) || data_bound > SIZE_MAX - stream_bound) return 0;
