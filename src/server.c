@@ -5579,6 +5579,7 @@ void pingCommand(client *c) {
 }
 
 void echoCommand(client *c) {
+    serverAssert(c->argc == 2);
     addReplyBulk(c, c->argv[1]);
 }
 
