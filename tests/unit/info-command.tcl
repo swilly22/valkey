@@ -79,4 +79,8 @@ start_server {tags {"info and its relative command"}} {
         assert {$active_time > 0}
     }
    
+
+    test {INFO server reports a run_id} {
+        assert_match {*run_id:*} [r info server]
+    }
 }
